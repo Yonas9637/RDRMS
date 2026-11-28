@@ -67,8 +67,15 @@ public class MainActivity extends AppCompatActivity {
     private TextView tvBadge, tvTitle, tvSubtitle;
     private int activeTab = 0;
 
+    // Photo target: 1 = patrol violation, 2 = patrol corrective, 3 = road damage
+    private int currentPhotoTarget = 1;
+
+    // Road damage photo state
+    private String damagePhotoBase64 = "";
+    private ImageView ivDamagePreview;
+    private TextView tvDamageStatus;
+
     // Patrol photo state
-    private int currentPhotoTarget = 1; // 1 = violation photo, 2 = corrective photo
     private String violationPhotoBase64 = "";
     private String correctivePhotoBase64 = "";
     private ImageView ivViolationPreview;
@@ -80,8 +87,8 @@ public class MainActivity extends AppCompatActivity {
             registerForActivityResult(new ActivityResultContracts.TakePicturePreview(), bitmap -> {
                 try {
                     if (bitmap != null) {
-                        Bitmap resized = resizeBitmap(bitmap, 1024);
-                        String base64 = bitmapToBase64(resized, 75);
+                        Bitmap resized = resizeBitmap(bitmap, 640);
+                        String base64 = bitmapToBase64(resized, 60);
                         if (currentPhotoTarget == 1) {
                             violationPhotoBase64 = base64;
                             if (ivViolationPreview != null) {
@@ -89,16 +96,25 @@ public class MainActivity extends AppCompatActivity {
                                 ivViolationPreview.setVisibility(View.VISIBLE);
                             }
                             if (tvViolationStatus != null) {
-                                tvViolationStatus.setText("✓ የጥፋቱ ፎቶ ተነስቷል");
+                            tvViolationStatus.setText("✓ የጥፋቱ ፎቶ ተነስቷል");
                             }
-                        } else {
+                        } else if (currentPhotoTarget == 2) {
                             correctivePhotoBase64 = base64;
-                               if (ivCorrectivePreview != null) {
+                            if (ivCorrectivePreview != null) {
                                 ivCorrectivePreview.setImageBitmap(resized);
                                 ivCorrectivePreview.setVisibility(View.VISIBLE);
                             }
                             if (tvCorrectiveStatus != null) {
                                 tvCorrectiveStatus.setText("✓ የማስተካከያው ፎቶ ተነስቷል");
+                            }
+                        } else {
+                            damagePhotoBase64 = base64;
+                            if (ivDamagePreview != null) {
+                                ivDamagePreview.setImageBitmap(resized);
+                                ivDamagePreview.setVisibility(View.VISIBLE);
+                            }
+                            if (tvDamageStatus != null) {
+                                tvDamageStatus.setText("✓ የብልሽቱ ፎቶ ተነስቷል");
                             }
                         }
                     } else {
@@ -180,8 +196,7 @@ public class MainActivity extends AppCompatActivity {
         ensureAppPermissions();
         switchTab(0);
     }
-
-    private void openCameraForTarget(int target) {
+        private void openCameraForTarget(int target) {
         try {
             if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
                 currentPhotoTarget = target;
@@ -194,7 +209,8 @@ public class MainActivity extends AppCompatActivity {
             Toast.makeText(this, "ካሜራ መክፈት አልተቻለም", Toast.LENGTH_SHORT).show();
         }
     }
-        private Button makeTabButton(String text) {
+
+    private Button makeTabButton(String text) {
         Button btn = new Button(this);
         btn.setText(text);
         btn.setTextSize(11.5f);
@@ -245,6 +261,8 @@ public class MainActivity extends AppCompatActivity {
 
     // ==================== 1. ROAD DAMAGE FORM ====================
     private void buildRoadDamageForm() {
+        damagePhotoBase64 = "";
+
         EditText etLocation = makeInput("ለምሳሌ፡- ቦሌ መድኃኔዓለም / ሜክሲኮ", InputType.TYPE_CLASS_TEXT);
         formContainer.addView(makeCard("1. የመንገዱ ስም / አካባቢ *", etLocation));
 
@@ -276,7 +294,6 @@ public class MainActivity extends AppCompatActivity {
         tagParams.setMargins(0, dp(10), 0, 0);
         tvSeverityTag.setLayoutParams(tagParams);
         severityBox.addView(tvSeverityTag);
-
         spSeverity.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override
             public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
@@ -284,7 +301,7 @@ public class MainActivity extends AppCompatActivity {
                     tvSeverityTag.setText("ደረጃ፡ አስቸኳይ");
                     tvSeverityTag.setTextColor(Color.parseColor("#991B1B"));
                     tvSeverityTag.setBackground(makeFieldBox("#FEE2E2", "#F87171", 20));
-                    } else if (position == 1) {
+                } else if (position == 1) {
                     tvSeverityTag.setText("ደረጃ፡ ከፍተኛ");
                     tvSeverityTag.setTextColor(Color.parseColor("#9A3412"));
                     tvSeverityTag.setBackground(makeFieldBox("#FFEDD5", "#FB923C", 20));
@@ -298,16 +315,42 @@ public class MainActivity extends AppCompatActivity {
         });
         formContainer.addView(makeCard("3. የብልሽቱ ሁኔታ / አስቸኳይነት *", severityBox));
 
+        // Road Damage Photo
+        ivDamagePreview = new ImageView(this);
+        ivDamagePreview.setAdjustViewBounds(true);
+        ivDamagePreview.setMaxHeight(dp(200));
+        ivDamagePreview.setVisibility(View.GONE);
+        LinearLayout.LayoutParams prevParamsD = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        prevParamsD.setMargins(0, dp(8), 0, 0);
+        ivDamagePreview.setLayoutParams(prevParamsD);
+
+        tvDamageStatus = new TextView(this);
+        tvDamageStatus.setText("ምንም ፎቶ አልተነሳም (አማራጭ)");
+        tvDamageStatus.setTextSize(12.5f);
+        tvDamageStatus.setTextColor(Color.parseColor(TEXT_MUTED));
+        tvDamageStatus.setPadding(0, dp(6), 0, 0);
+
+        Button btnDamagePhoto = makeSecondaryButton("📷 የብልሽቱን ፎቶ አንሳ");
+        btnDamagePhoto.setOnClickListener(v -> openCameraForTarget(3));
+
+        LinearLayout damagePhotoBox = new LinearLayout(this);
+        damagePhotoBox.setOrientation(LinearLayout.VERTICAL);
+        damagePhotoBox.addView(btnDamagePhoto);
+        damagePhotoBox.addView(tvDamageStatus);
+        damagePhotoBox.addView(ivDamagePreview);
+        formContainer.addView(makeCard("4. የብልሽቱ ፎቶ ማስረጃ", damagePhotoBox));
+
         EditText etNotes = makeInput("ስለ ብልሽቱ አጭር መግለጫ ያስገቡ...", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
         etNotes.setMinLines(3);
         etNotes.setGravity(Gravity.TOP | Gravity.START);
-        formContainer.addView(makeCard("4. ተጨማሪ ማብራሪያ", etNotes));
+        formContainer.addView(makeCard("5. ተጨማሪ ማብራሪያ", etNotes));
 
         EditText etReporter = makeInput("ለምሳሌ፡- 09...", InputType.TYPE_CLASS_PHONE);
-        formContainer.addView(makeCard("5. ጠቋሚ ስም ወይም ስልክ (አማራጭ)", etReporter));
+        formContainer.addView(makeCard("6. ጠቋሚ ስም ወይም ስልክ (አማራጭ)", etReporter));
 
         TextView tvGps = makeGpsBox();
-        formContainer.addView(makeCard("6. GPS / መጋጠሚያ (ራስ-ሰር)", tvGps));
+        formContainer.addView(makeCard("7. GPS / መጋጠሚያ (ራስ-ሰር)", tvGps));
 
         TextView tvResult = makeResultBox();
         Button btnSubmit = makeSubmitButton("ጥቆማ አስገባ");
@@ -328,7 +371,7 @@ public class MainActivity extends AppCompatActivity {
             String severity = spSeverity.getSelectedItem().toString();
             String notesDisplay = etNotes.getText().toString().trim().isEmpty() ? "ምንም ማብራሪያ አልተሰጠም" : etNotes.getText().toString().trim();
             String reporterDisplay = etReporter.getText().toString().trim().isEmpty() ? "አልተጠቀሰም" : etReporter.getText().toString().trim();
-
+            long nowMs = System.currentTimeMillis();
             JSONObject payload = new JSONObject();
             try {
                 payload.put("form_type", "road_damage");
@@ -336,14 +379,18 @@ public class MainActivity extends AppCompatActivity {
                 payload.put("issue_type", type);
                 payload.put("severity", severity);
                 payload.put("description", notesDisplay);
+                payload.put("damage_photo_base64", damagePhotoBase64);
+                payload.put("damage_photo_name", "damage_" + nowMs + ".jpg");
                 payload.put("coordinates", coordinates);
                 payload.put("reporter", reporterDisplay);
             } catch (Exception ignored) {}
 
+            int photoCount = damagePhotoBase64.isEmpty() ? 0 : 1;
             String summary = "✓ ጥቆማ በሚገባ ተመዝግቧል!\n\n"
                     + "• አካባቢ፡ " + location + "\n"
                     + "• ዓይነት፡ " + type + "\n"
                     + "• ሁኔታ፡ " + severity + "\n"
+                    + "• የተያያዘ ፎቶ፡ " + photoCount + "\n"
                     + "• ማብራሪያ፡ " + notesDisplay + "\n"
                     + "• ጠቋሚ፡ " + reporterDisplay + "\n"
                     + "• GPS፡ " + coordinates;
@@ -352,6 +399,9 @@ public class MainActivity extends AppCompatActivity {
                 etLocation.setText("");
                 etNotes.setText("");
                 etReporter.setText("");
+                damagePhotoBase64 = "";
+                ivDamagePreview.setVisibility(View.GONE);
+                tvDamageStatus.setText("ምንም ፎቶ አልተነሳም (አማራጭ)");
             });
         });
     }
@@ -369,6 +419,7 @@ public class MainActivity extends AppCompatActivity {
 
         Spinner spTeam = makeSpinner(new String[]{"ቡድን 1", "ቡድን 2", "ቡድን 3", "ቡድን 4"});
         formContainer.addView(makeCard("3. ፓትሮል ያደረገው ቡድን *", spTeam));
+
         Spinner spSubCity = makeSpinner(new String[]{
                 "1. አዲስ ከተማ ክፍለ ከተማ",
                 "2. ኮልፌ ቀራኒዮ ክፍለ ከተማ"
@@ -403,7 +454,6 @@ public class MainActivity extends AppCompatActivity {
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         prevParams1.setMargins(0, dp(8), 0, 0);
         ivViolationPreview.setLayoutParams(prevParams1);
-
         tvViolationStatus = new TextView(this);
         tvViolationStatus.setText("ምንም ፎቶ አልተነሳም (አማራጭ)");
         tvViolationStatus.setTextSize(12.5f);
@@ -450,6 +500,7 @@ public class MainActivity extends AppCompatActivity {
         tvCorrectiveStatus.setTextSize(12.5f);
         tvCorrectiveStatus.setTextColor(Color.parseColor(TEXT_MUTED));
         tvCorrectiveStatus.setPadding(0, dp(6), 0, 0);
+
         Button btnCorrectivePhoto = makeSecondaryButton("📷 የተወሰደ ማስተካከያ በፎቶ አንሳ");
         btnCorrectivePhoto.setOnClickListener(v -> openCameraForTarget(2));
 
@@ -487,7 +538,6 @@ public class MainActivity extends AppCompatActivity {
                 etSpecificLoc.requestFocus();
                 return;
             }
-
             String coordinates = fetchCurrentCoordinates();
             tvGps.setText(coordinates);
 
@@ -561,7 +611,6 @@ public class MainActivity extends AppCompatActivity {
     private void buildFuelForm() {
         EditText etPlate = makeInput("ለምሳሌ፡- AA-3-12345 ወይም Mach-04", InputType.TYPE_CLASS_TEXT);
         formContainer.addView(makeCard("1. የመኪና / ማሽነሪ ታርጋ ወይም መለያ *", etPlate));
-
         Spinner spVehicleType = makeSpinner(new String[]{
                 "Grader (ግራደር)",
                 "Dozer (ዶዘር)",
@@ -601,7 +650,8 @@ public class MainActivity extends AppCompatActivity {
         Button btnSubmit = makeSubmitButton("የነዳጅ መረጃ አስገባ");
         formContainer.addView(btnSubmit);
         formContainer.addView(tvResult);
-            btnSubmit.setOnClickListener(v -> {
+
+        btnSubmit.setOnClickListener(v -> {
             String plate = etPlate.getText().toString().trim();
             String liters = etLiters.getText().toString().trim();
             String operator = etOperator.getText().toString().trim();
@@ -646,8 +696,7 @@ public class MainActivity extends AppCompatActivity {
                 payload.put("coordinates", coordinates);
                 payload.put("notes", notes);
             } catch (Exception ignored) {}
-
-            String summary = "✓ የነዳጅ መረጃ ተመዝግቧል!\n\n"
+                String summary = "✓ የነዳጅ መረጃ ተመዝግቧል!\n\n"
                     + "• ታርጋ/መለያ፡ " + plate + " (" + vehicleType + ")\n"
                     + "• ነዳጅ፡ " + liters + " ሊትር (" + fuelType + ")\n"
                     + "• ኦፕሬተር፡ " + operator + "\n"
@@ -702,7 +751,8 @@ public class MainActivity extends AppCompatActivity {
 
         btnSubmit.setEnabled(false);
         btnSubmit.setText("እየተላከ ነው...");
-            new Thread(() -> {
+
+        new Thread(() -> {
             HttpURLConnection conn = null;
             try {
                 URL url = new URL(SHEET_WEB_APP_URL.trim());
@@ -782,7 +832,7 @@ public class MainActivity extends AppCompatActivity {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
         if (requestCode == PERMISSIONS_REQUEST_CODE) {
             if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
-                    && activeTab == 1) {
+                    && (activeTab == 1 || activeTab == 0)) {
                 try {
                     takePhotoLauncher.launch(null);
                 } catch (Exception ignored) {}
@@ -791,7 +841,8 @@ public class MainActivity extends AppCompatActivity {
             }
         }
     }
-        private String fetchCurrentCoordinates() {
+
+    private String fetchCurrentCoordinates() {
         boolean fine = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED;
         boolean coarse = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED;
         if (!fine && !coarse) return "ፈቃድ አልተሰጠም";
@@ -824,7 +875,7 @@ public class MainActivity extends AppCompatActivity {
         Calendar cal = Calendar.getInstance();
         String today = String.format(Locale.US, "%02d/%02d/%04d",
                 cal.get(Calendar.MONTH) + 1, cal.get(Calendar.DAY_OF_MONTH), cal.get(Calendar.YEAR));
-        et.setText(today);
+                et.setText(today);
         et.setOnClickListener(v -> new DatePickerDialog(this, (view, year, month, dayOfMonth) -> {
             String picked = String.format(Locale.US, "%02d/%02d/%04d", month + 1, dayOfMonth, year);
             et.setText(picked);
@@ -878,7 +929,8 @@ public class MainActivity extends AppCompatActivity {
         btn.setLayoutParams(params);
         return btn;
     }
-        private TextView makeResultBox() {
+
+    private TextView makeResultBox() {
         TextView tv = new TextView(this);
         tv.setTextSize(13.5f);
         tv.setTextColor(Color.parseColor("#064E3B"));
