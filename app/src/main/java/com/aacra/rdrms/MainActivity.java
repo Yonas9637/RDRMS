@@ -451,7 +451,7 @@ public class MainActivity extends AppCompatActivity {
 
         EditText etPin = makeInput(
                 tr("አዲስ PIN ያስገቡ", "New Access PIN", "PIN Haaraa Galchi"),
-                InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_PASSWORD
+                InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_VARIATION_PASSWORD
         );
         etPin.setText(prefs.getString(KEY_USER_PIN, DEFAULT_PIN));
         formContainer.addView(makeCard(tr("3. የመግቢያ PIN", "3. Access PIN", "3. PIN Seensaa"), etPin));
