@@ -241,7 +241,7 @@ public class MainActivity extends AppCompatActivity {
 
         EditText etPin = makeInput(
                 tr("PIN ያስገቡ (ነባር፡ 1234)", "Enter PIN (Default: 1234)", "PIN galchi (Dursee: 1234)"),
-                InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_PASSWORD
+                InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_VARIATION_PASSWORD
         );
         body.addView(makeCard(tr("2. የመግቢያ PIN *", "2. Access PIN *", "2. PIN Seensaa *"), etPin));
 
