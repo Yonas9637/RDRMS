@@ -1114,7 +1114,7 @@ String responseText = sb.toString();
 runOnUiThread(() -> {
 btnSubmit.setEnabled(true);
 btnSubmit.setText(defaultBtnText);
-if (code >= 200 && code < 300 && !responseText.contains(""status":"error"")) {
+if (code >= 200 && code < 300 && !responseText.contains("\"status\":\"error\"")) {
 tvResult.setText(summaryText);
 tvResult.setVisibility(View.VISIBLE);
 onClear.clear();
